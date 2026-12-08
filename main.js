@@ -162,8 +162,23 @@ ipcMain.handle('pdf:chooseDir', async (_e, current) => {
 ipcMain.handle('pdf:openDir', async (_e, dir) => {
   const d = dir || defaultPdfDir();
   await fs.promises.mkdir(d, { recursive: true });
-  return shell.openPath(d);
+  openOutside(d);
+  return '';
 });
+
+// Άνοιγμα αρχείου ή φακέλου με το πρόγραμμα των Windows, σε χωριστή διεργασία:
+// αν το Acrobat ή η Εξερεύνηση «κολλήσουν», η εφαρμογή δεν κολλάει μαζί τους.
+function openOutside(p) {
+  if (process.platform !== 'win32') return shell.openPath(p);
+  return new Promise((resolve) => {
+    try {
+      const child = require('child_process').spawn('explorer.exe', [p], { detached: true, stdio: 'ignore' });
+      child.on('error', () => { shell.openPath(p); resolve(); });
+      child.unref();
+      setTimeout(resolve, 400);
+    } catch { shell.openPath(p); resolve(); }
+  });
+}
 
 // Στα Windows, αν το Acrobat (ή άλλο πρόγραμμα PDF) είναι ήδη ανοιχτό, το PDF ανοίγει
 // πίσω από την εφαρμογή. Εδώ φέρνουμε μπροστά το παράθυρό του.
@@ -252,7 +267,7 @@ ipcMain.handle('pdf:save', async (_e, { html, landscape, fileName, dir, building
     fs.promises.unlink(tmpHtml).catch(() => {});
   }
   const docTitle = (/<title>([^<]*)<\/title>/i.exec(html) || [])[1] || '';
-  shell.openPath(filePath).then(() => bringPdfToFront(filePath, docTitle)).catch(() => {});
+  openOutside(filePath).then(() => bringPdfToFront(filePath, docTitle)).catch(() => {});
   return filePath;
 });
 ipcMain.handle('file:reveal', (_e, p) => { if (p) shell.showItemInFolder(p); });
