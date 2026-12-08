@@ -165,6 +165,44 @@ ipcMain.handle('pdf:openDir', async (_e, dir) => {
   return shell.openPath(d);
 });
 
+// Στα Windows, αν το Acrobat (ή άλλο πρόγραμμα PDF) είναι ήδη ανοιχτό, το PDF ανοίγει
+// πίσω από την εφαρμογή. Εδώ φέρνουμε μπροστά το παράθυρό του.
+const PDF_APPS = ['Acrobat', 'AcroRd32', 'FoxitPDFReader', 'FoxitPhantomPDF', 'SumatraPDF', 'PDFXEdit'];
+function bringPdfToFront(filePath, docTitle) {
+  if (process.platform !== 'win32') return;
+  const script = `
+$names = @($env:KX_PDF_FILE, $env:KX_PDF_TITLE) | Where-Object { $_ }
+$apps = $env:KX_PDF_APPS -split ','
+Add-Type @"
+using System; using System.Runtime.InteropServices;
+public static class KxWin {
+  [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
+  [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int c);
+  [DllImport("user32.dll")] public static extern bool IsIconic(IntPtr h);
+  [DllImport("user32.dll")] public static extern void keybd_event(byte k, byte s, uint f, UIntPtr e);
+}
+"@
+for ($i = 0; $i -lt 24; $i++) {
+  $wins = Get-Process | Where-Object { $_.MainWindowHandle -ne 0 }
+  $p = $wins | Where-Object { $t = $_.MainWindowTitle; ($names | Where-Object { $t.Contains($_) }).Count -gt 0 } | Select-Object -First 1
+  if (-not $p -and $i -ge 5) { $p = $wins | Where-Object { $apps -contains $_.ProcessName } | Select-Object -First 1 }
+  if ($p) {
+    $h = $p.MainWindowHandle
+    if ([KxWin]::IsIconic($h)) { [KxWin]::ShowWindow($h, 9) | Out-Null }
+    [KxWin]::keybd_event(0x12, 0, 0, [UIntPtr]::Zero); [KxWin]::keybd_event(0x12, 0, 2, [UIntPtr]::Zero)
+    [KxWin]::SetForegroundWindow($h) | Out-Null
+    exit 0
+  }
+  Start-Sleep -Milliseconds 250
+}`;
+  try {
+    require('child_process').execFile('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden', '-Command', script], {
+      windowsHide: true, timeout: 15000,
+      env: { ...process.env, KX_PDF_FILE: path.basename(filePath, '.pdf'), KX_PDF_TITLE: docTitle, KX_PDF_APPS: PDF_APPS.join(',') }
+    }, () => {});
+  } catch { /* αν δεν γίνει, απλώς μένει από πίσω */ }
+}
+
 // Αν το PDF είναι ανοιχτό σε άλλο πρόγραμμα (π.χ. Acrobat) τα Windows το κλειδώνουν.
 // Τότε δεν κολλάμε: γράφουμε δίπλα του ως «… (2).pdf», «… (3).pdf» κ.ο.κ.
 async function writeUnlocked(filePath, buf) {
@@ -213,7 +251,8 @@ ipcMain.handle('pdf:save', async (_e, { html, landscape, fileName, dir, building
     pdfWin.destroy();
     fs.promises.unlink(tmpHtml).catch(() => {});
   }
-  shell.openPath(filePath);
+  const docTitle = (/<title>([^<]*)<\/title>/i.exec(html) || [])[1] || '';
+  shell.openPath(filePath).then(() => bringPdfToFront(filePath, docTitle)).catch(() => {});
   return filePath;
 });
 ipcMain.handle('file:reveal', (_e, p) => { if (p) shell.showItemInFolder(p); });
