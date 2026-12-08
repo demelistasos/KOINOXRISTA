@@ -22,6 +22,9 @@
   .page{page-break-after:always;break-after:page}
   .page:last-child{page-break-after:auto;break-after:auto}
   table{border-collapse:collapse;width:100%}
+  table.box{border:.75px solid #000}
+  table.box th:first-child,table.box td:first-child{padding-left:6px}
+  table.box th:last-child,table.box td:last-child{padding-right:6px}
   .muted{color:#444}
   @media screen{body{background:#e9e6df;padding:20px 0}.page{background:#fff;margin:0 auto 20px;box-shadow:0 4px 18px rgba(0,0,0,.12)}}
   `;
@@ -68,7 +71,7 @@
       .main tfoot td{font-weight:700;border-top:1px solid #000;border-bottom:0;padding-top:4px}
       .exp{margin-top:14px;display:grid;grid-template-columns:1fr 96mm;gap:24px;align-items:start}
       .exp h3{font-size:9pt;font-weight:700;margin-bottom:5px}
-      .exp .list{display:grid;grid-template-columns:repeat(2,minmax(0,62mm));gap:2px 26px;font-size:8.3pt}
+      .exp .list{border:.75px solid #000;padding:6px 10px;display:grid;grid-template-columns:repeat(2,minmax(0,62mm));gap:2px 26px;font-size:8.3pt}
       .exp .list div{display:flex;justify-content:space-between;gap:10px}
       .sumbox{border:.75px solid #000;padding:7px 10px;display:grid;grid-template-columns:1fr auto;gap:2px 12px;font-size:8.5pt}
       .sumbox .g0{font-size:10.5pt;font-weight:700}
@@ -81,7 +84,7 @@
       <h1>ΣΥΓΚΕΝΤΡΩΤΙΚΟΣ ΠΙΝΑΚΑΣ: ${esc(up(building.name))} — ${esc(up(C.periodLabel(period)))}</h1>
       ${building.address ? `<div class="addr muted">${esc(building.address)}</div>` : ''}
       ${hasHeat ? `<div class="oil">${oilLine}</div>` : '<div style="height:8px"></div>'}
-      <table class="main">
+      <table class="main box">
         <thead><tr>
           <th class="l">Ένοικος (Διαμ.)</th><th>τ.μ.</th><th>Χιλ.</th>${E('<th>Χιλ.<br>Ασαν.</th>')}${H('<th>Παλαιά<br>Ένδειξη</th><th>Νέα<br>Ένδειξη</th><th>Χρήση</th><th>Πάγιο</th><th>Μεταβλητό</th><th>Σύνολο<br>Θερμ.</th>')}${E('<th>Ασανσέρ</th>')}<th>Κοιν/στα<br>Έξοδα</th><th>ΣΥΝΟΛΟ<br>ΜΗΝΑ</th>${P('<th>Παλαιά<br>Οφειλή</th>')}
           ${showPay ? '<th>Πληρωμή</th><th>Υπόλοιπο</th>' : ''}
@@ -156,7 +159,7 @@
     const pages = groups.filter((g) => g.list.some((r) => r.total !== 0 || r.charges !== 0)).map((g) => {
       const grand = g.list.reduce((a, r) => a + r.total, 0);
       const multi = g.list.length > 1;
-      const overview = showOverview ? `<div class="ov"><h3>ΑΝΑΛΥΣΗ ΑΝΑ ΕΝΟΙΚΟ</h3><table>
+      const overview = showOverview ? `<div class="ov"><h3>ΑΝΑΛΥΣΗ ΑΝΑ ΕΝΟΙΚΟ</h3><table class="box">
         <thead><tr><th class="l">Ένοικος</th><th class="l">Διαμ.</th>${t.heating ? '<th>Θέρμ.</th>' : ''}${t.elevator ? '<th>Ασαν.</th>' : ''}<th>Κοιν.</th><th>Σύνολο</th></tr></thead>
         <tbody>${allGroups.map((x) => `<tr${x.key === g.key ? ' class="me"' : ''}><td class="own">${esc(x.owner || '—')}</td><td class="codes">${esc(x.codes.join(', '))}</td>${t.heating ? `<td class="num">${m(x.heating)}</td>` : ''}${t.elevator ? `<td class="num">${m(x.elevator)}</td>` : ''}<td class="num">${m(x.general)}</td><td class="num">${m(x.charges)}</td></tr>`).join('')}</tbody>
         <tfoot><tr><td colspan="2">Σύνολο</td>${t.heating ? `<td class="num">${m(t.heating)}</td>` : ''}${t.elevator ? `<td class="num">${m(t.elevator)}</td>` : ''}<td class="num">${m(t.general)}</td><td class="num">${m(t.charges)}</td></tr></tfoot>
@@ -203,7 +206,7 @@
       .ch .bal tr:first-child td{padding-top:8px}
       .ch .fin td{font-weight:700;font-size:9.5pt;border-top:.5px solid #000;padding-top:4px}
       .ch tfoot td{font-weight:700;font-size:9.5pt;border-top:.75px solid #000;border-bottom:0;padding-top:5px}
-      .side{font-size:8pt;padding-top:2px}
+      .side{font-size:8pt;border:.75px solid #000;padding:6px 9px}
       .side h3{font-size:8.3pt;font-weight:700;text-decoration:underline;margin-bottom:5px}
       .kv{display:flex;justify-content:space-between;gap:8px;padding:1px 0}
       .ov{margin-top:14px}
@@ -257,7 +260,7 @@
     const summary = `<section class="page">
       <h1>ΕΤΗΣΙΑ ΚΑΤΑΣΤΑΣΗ ${year}: ${esc(building.name)}</h1>
       <div class="meta">Μήνες: ${items.map((i) => esc(C.MONTHS[i.period.month])).join(', ') || '—'}</div>
-      <table class="t"><thead><tr><th class="l">Ένοικος</th><th class="l">Διαμ.</th><th>Κοινόχρηστα έτους</th><th>Πληρωμές έτους</th><th>Υπόλοιπο σήμερα</th></tr></thead>
+      <table class="t box"><thead><tr><th class="l">Ένοικος</th><th class="l">Διαμ.</th><th>Κοινόχρηστα έτους</th><th>Πληρωμές έτους</th><th>Υπόλοιπο σήμερα</th></tr></thead>
       <tbody>${tenants.map((t) => `<tr><td class="l">${esc(t.owner || '—')}</td><td class="l">${esc([...t.codes].join(', '))}</td><td>${m(sum(t.months, 'charges'))}</td><td>${m(sum(t.months, 'payment'))}</td><td class="b">${m(last(t).open ? last(t).total : last(t).balance)}</td></tr>`).join('')}</tbody>
       <tfoot><tr><td class="l" colspan="2">Σύνολο</td><td>${m(tenants.reduce((a, t) => a + sum(t.months, 'charges'), 0))}</td><td>${m(tenants.reduce((a, t) => a + sum(t.months, 'payment'), 0))}</td><td>${m(tenants.reduce((a, t) => a + (last(t).open ? last(t).total : last(t).balance), 0))}</td></tr></tfoot></table>
       <div class="note2">«Υπόλοιπο σήμερα»: ό,τι οφείλεται μετά τις πληρωμές (αρνητικό = πίστωση). Για ανοιχτό μήνα, το ποσό του ειδοποιητηρίου.</div>
@@ -265,7 +268,7 @@
     const pages = tenants.filter((t) => t.months.some((x) => x.charges || x.total || x.payment)).map((t) => `<section class="page">
       <h1>ΕΤΗΣΙΑ ΚΑΤΑΣΤΑΣΗ ${year}: ${esc(building.name)}</h1>
       <div class="owner">Ένοικος: ${esc(up(t.owner || '—'))} <span class="cnt">(Διαμ.: ${esc([...t.codes].join(', '))})</span></div>
-      <table class="t"><thead><tr><th class="l">Μήνας</th><th>Κοινόχρηστα μήνα</th><th>Παλαιά οφειλή</th><th>Σύνολο ειδοποιητηρίου</th><th>Πληρωμή</th><th>Υπόλοιπο</th></tr></thead>
+      <table class="t box"><thead><tr><th class="l">Μήνας</th><th>Κοινόχρηστα μήνα</th><th>Παλαιά οφειλή</th><th>Σύνολο ειδοποιητηρίου</th><th>Πληρωμή</th><th>Υπόλοιπο</th></tr></thead>
       <tbody>${t.months.map((x) => `<tr><td class="l">${esc(C.periodLabel(x.period))}${x.open ? ' (ανοιχτός)' : ''}</td><td>${m(x.charges)}</td><td>${m(x.old)}</td><td>${m(x.total)}</td><td>${x.open ? '—' : m(x.payment)}</td><td>${x.open ? '—' : m(x.balance)}</td></tr>`).join('')}</tbody>
       <tfoot><tr><td class="l">Σύνολο έτους</td><td>${m(sum(t.months, 'charges'))}</td><td></td><td></td><td>${m(sum(t.months, 'payment'))}</td><td></td></tr></tfoot></table>
     </section>`).join('');

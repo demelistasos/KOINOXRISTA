@@ -155,9 +155,9 @@
 
   // ---------- βοηθητικά UI ----------
   let toastTimer;
-  function toast(msg) {
+  function toast(msg, ms = 2600) {
     const t = $('#toast'); t.textContent = msg; t.classList.add('show');
-    clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 2600);
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), ms);
   }
 
   function modal(html, { wide = false, onMount } = {}) {
@@ -870,7 +870,7 @@
         fr.onload = () => {
           try {
             const w = kind === 'statement' ? 1123 : 794;
-            if (fr.clientWidth < w) fr.contentDocument.documentElement.style.zoom = String(Math.max(0.3, (fr.clientWidth - 8) / w));
+            if (fr.clientWidth < w + 60) fr.contentDocument.documentElement.style.zoom = String(Math.max(0.3, (fr.clientWidth - 28) / (w + 40)));
           } catch { /* τίποτα */ }
         };
         const doPrint = () => fr.contentWindow.print();
@@ -883,8 +883,13 @@
               dir: data.prefs.pdfDir || pdfDefault, building: b.name,
               subdir
             });
-            if (out) toast('Αποθηκεύτηκε: ' + (api.web ? out.split(' › ').slice(-3).join(' › ') : out.split(/[\\/]/).slice(-3).join(' › ')));
-          } catch (err) { toast('Σφάλμα PDF: ' + err.message); }
+            if (out) {
+              const shown = api.web ? out.split(' › ').slice(-3).join(' › ') : out.split(/[\\/]/).slice(-3).join(' › ');
+              // Το παλιό ήταν ανοιχτό (π.χ. στο Acrobat), οπότε γράφτηκε δίπλα ως «… (2).pdf».
+              if (!saveAs && !api.web && /\(\d+\)\.pdf$/i.test(out)) toast('Το προηγούμενο PDF ήταν ανοιχτό, οπότε αποθηκεύτηκε ως: ' + out.split(/[\\/]/).pop(), 6000);
+              else toast('Αποθηκεύτηκε: ' + shown);
+            }
+          } catch (err) { toast('Δεν αποθηκεύτηκε το PDF: ' + String(err.message || err).replace(/^Error invoking remote method '[^']+': (Error: )?/, ''), 7000); }
           finally { btn.disabled = false; }
         };
         if (api) {

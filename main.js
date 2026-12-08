@@ -165,6 +165,21 @@ ipcMain.handle('pdf:openDir', async (_e, dir) => {
   return shell.openPath(d);
 });
 
+// Αν το PDF είναι ανοιχτό σε άλλο πρόγραμμα (π.χ. Acrobat) τα Windows το κλειδώνουν.
+// Τότε δεν κολλάμε: γράφουμε δίπλα του ως «… (2).pdf», «… (3).pdf» κ.ο.κ.
+async function writeUnlocked(filePath, buf) {
+  const locked = (err) => err && ['EBUSY', 'EPERM', 'EACCES'].includes(err.code);
+  try { await fs.promises.writeFile(filePath, buf); return filePath; }
+  catch (err) { if (!locked(err)) throw err; }
+  const ext = path.extname(filePath); const base = filePath.slice(0, -ext.length || undefined);
+  for (let i = 2; i < 50; i++) {
+    const alt = `${base} (${i})${ext}`;
+    try { await fs.promises.writeFile(alt, buf); return alt; }
+    catch (err) { if (!locked(err)) throw err; }
+  }
+  throw new Error('Το PDF είναι ανοιχτό σε άλλο πρόγραμμα. Κλείσε το και δοκίμασε ξανά.');
+}
+
 // Αποθήκευση PDF. Χωρίς saveAs: πάει αυτόματα στο <φάκελος>/<πολυκατοικία>/<subdir>/<fileName>.
 ipcMain.handle('pdf:save', async (_e, { html, landscape, fileName, dir, building, subdir, saveAs }) => {
   let filePath;
@@ -193,7 +208,7 @@ ipcMain.handle('pdf:save', async (_e, { html, landscape, fileName, dir, building
       printBackground: true,
       preferCSSPageSize: true
     });
-    await fs.promises.writeFile(filePath, buf);
+    filePath = await writeUnlocked(filePath, buf);
   } finally {
     pdfWin.destroy();
     fs.promises.unlink(tmpHtml).catch(() => {});
